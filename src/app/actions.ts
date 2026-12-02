@@ -23,11 +23,7 @@ import {
   OPENABLE_MONTHS,
 } from "@/lib/limits";
 import { generateInviteCode, normalizeInviteCode } from "@/lib/invite-code";
-import {
-  clientIpFromForwardedFor,
-  failedJoinWindowStart,
-  isJoinRateLimited,
-} from "@/lib/join-rate-limit";
+import { failedJoinWindowStart, isJoinRateLimited, rateLimitIp } from "@/lib/join-rate-limit";
 
 const WRONG_INVITE_CODE_MESSAGE = "That invite code didn't work. Check it and try again.";
 const TOO_MANY_JOIN_ATTEMPTS_MESSAGE = `Too many wrong invite codes. Please wait ${FAILED_JOIN_WINDOW_MINUTES} minutes and try again.`;
@@ -78,10 +74,14 @@ export async function joinGroup(_prev: FormState, formData: FormData): Promise<F
   if (!code) return { error: "Enter an invite code." };
 
   // Invite codes are the only thing protecting a group, so guessing is rate
-  // limited per user and per IP. Record the attempt *before* counting, so a
-  // burst of parallel requests can't all pass the check; it's deleted again
-  // if the code turns out to be right.
-  const ip = clientIpFromForwardedFor((await headers()).get("x-forwarded-for"));
+  // limited per user, and per IP when a trusted proxy sets the IP header.
+  // Record the attempt *before* counting, so a burst of parallel requests
+  // can't all pass the check; it's deleted again if the code turns out to be right.
+  const trustProxy = process.env.TRUST_PROXY_IP_HEADER === "true";
+  const ip = rateLimitIp(
+    trustProxy ? (await headers()).get("x-forwarded-for") : null,
+    trustProxy,
+  );
   const since = failedJoinWindowStart(new Date());
   const attempt = await db.failedJoinAttempt.create({ data: { userId, ip } });
   const [byUser, byIp] = await Promise.all([

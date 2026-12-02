@@ -24,12 +24,24 @@ export function isJoinRateLimited(counts: { byUser: number; byIp: number }): boo
 const MAX_IP_LENGTH = 64;
 
 /**
+ * The IP address to rate limit on, or null to rely on the per-user limit only.
+ *
+ * Only used when `trustProxyHeader` is set (TRUST_PROXY_IP_HEADER=true).
+ * Without a proxy that overwrites `x-forwarded-for`, a client chooses the
+ * header's value, so it could dodge the per-IP limit or lock someone else's
+ * address out.
+ */
+export function rateLimitIp(forwardedFor: string | null, trustProxyHeader: boolean): string | null {
+  return trustProxyHeader ? clientIpFromForwardedFor(forwardedFor) : null;
+}
+
+/**
  * The client's IP address from an `x-forwarded-for` header, or null.
  *
  * Uses the last (right-most) entry: that's the address the nearest proxy saw,
  * which a client can't forge when a proxy appends to the header. Next.js only
  * sets the header when it's missing, so without a proxy in front a client can
- * send any value. The per-user limit is the one that can't be dodged.
+ * send any value (see rateLimitIp).
  */
 export function clientIpFromForwardedFor(header: string | null): string | null {
   if (!header) return null;

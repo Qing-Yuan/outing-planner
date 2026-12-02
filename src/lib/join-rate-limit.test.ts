@@ -3,6 +3,7 @@ import {
   clientIpFromForwardedFor,
   failedJoinWindowStart,
   isJoinRateLimited,
+  rateLimitIp,
 } from "./join-rate-limit";
 import {
   FAILED_JOIN_WINDOW_MINUTES,
@@ -33,6 +34,18 @@ describe("failedJoinWindowStart", () => {
     expect(now.getTime() - failedJoinWindowStart(now).getTime()).toBe(
       FAILED_JOIN_WINDOW_MINUTES * 60_000,
     );
+  });
+});
+
+describe("rateLimitIp", () => {
+  it("ignores the header unless the proxy is trusted", () => {
+    expect(rateLimitIp("203.0.113.7", false)).toBeNull();
+    expect(rateLimitIp(null, false)).toBeNull();
+  });
+
+  it("uses the header's client IP when the proxy is trusted", () => {
+    expect(rateLimitIp("1.2.3.4, 198.51.100.2", true)).toBe("198.51.100.2");
+    expect(rateLimitIp(null, true)).toBeNull();
   });
 });
 

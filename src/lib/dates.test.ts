@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  formatLongDate,
   formatMonth,
   isDateInMonth,
   isValidDate,
@@ -82,6 +83,7 @@ describe("formatting", () => {
   it("formats dates and months", () => {
     expect(weekdayIndex("2027-01-02")).toBe(6); // Saturday
     expect(formatDate("2027-01-02")).toMatch(/Sat.*2.*Jan/);
+    expect(formatLongDate("2027-01-02")).toMatch(/^Saturday,? 2 January$/);
     expect(formatMonth({ year: 2027, month: 1 })).toBe("January 2027");
   });
 });

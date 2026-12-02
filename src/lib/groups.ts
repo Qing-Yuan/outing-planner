@@ -27,7 +27,7 @@ export async function getMyGroups(userId: string) {
 export async function getGroupDetail(groupId: string, userId: string) {
   await requireMembership(groupId, userId);
 
-  const group = await db.group.findUniqueOrThrow({
+  const group = await db.group.findUnique({
     where: { id: groupId },
     select: {
       id: true,
@@ -43,6 +43,8 @@ export async function getGroupDetail(groupId: string, userId: string) {
       },
     },
   });
+  // Deleted after the membership check (e.g. its last member just left).
+  if (!group) notFound();
 
   const memberIds = new Set(group.members.map((m) => m.user.id));
   return {
@@ -73,7 +75,7 @@ export async function getMonthView(groupId: string, ym: YearMonth, userId: strin
   if (!month) notFound();
 
   const [group, unavailable] = await Promise.all([
-    db.group.findUniqueOrThrow({
+    db.group.findUnique({
       where: { id: groupId },
       select: {
         name: true,
@@ -88,6 +90,8 @@ export async function getMonthView(groupId: string, ym: YearMonth, userId: strin
       select: { userId: true, date: true },
     }),
   ]);
+  // Deleted after the membership check (e.g. its last member just left).
+  if (!group) notFound();
 
   const members = group.members.map((m) => ({ id: m.user.id, name: displayName(m.user) }));
   const memberIds = new Set(members.map((m) => m.id));

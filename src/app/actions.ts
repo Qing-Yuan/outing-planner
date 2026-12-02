@@ -14,7 +14,11 @@ import {
   upcomingMonths,
 } from "@/lib/dates";
 import { requireMembership } from "@/lib/groups";
-import { DONE_LOCKED_MESSAGE, PAST_DATE_MESSAGE } from "@/lib/messages";
+import {
+  DONE_LOCKED_MESSAGE,
+  MONTH_NOT_OPENABLE_MESSAGE,
+  PAST_DATE_MESSAGE,
+} from "@/lib/messages";
 import {
   FAILED_JOIN_WINDOW_MINUTES,
   INVITE_CODE_LENGTH,
@@ -132,8 +136,10 @@ export async function leaveGroup(groupId: string): Promise<void> {
     await tx.monthResponse.deleteMany({ where: { userId, month: { groupId } } });
     await tx.membership.delete({ where: { userId_groupId: { userId, groupId } } });
 
-    const remaining = await tx.membership.count({ where: { groupId } });
-    if (remaining === 0) await tx.group.delete({ where: { id: groupId } });
+    // Delete the group if it's now empty. The emptiness check is part of the
+    // delete itself, and SQLite runs one writing transaction at a time, so
+    // two last members leaving at once can't leave an empty group behind.
+    await tx.group.deleteMany({ where: { id: groupId, members: { none: {} } } });
   });
 
   redirect("/");
@@ -141,14 +147,19 @@ export async function leaveGroup(groupId: string): Promise<void> {
 
 // ---------- Months ----------
 
-export async function openMonth(groupId: string, formData: FormData): Promise<void> {
+export async function openMonth(groupId: string, formData: FormData): Promise<ActionResult> {
   const userId = await requireUserId();
   await requireMembership(groupId, userId);
 
   const key = String(formData.get("month") ?? "");
   const allowed = upcomingMonths(todayInSingapore(), OPENABLE_MONTHS).map(toMonthKey);
   const ym = parseMonthKey(key);
-  if (!ym || !allowed.includes(key)) throw new Error("That month can't be opened.");
+  if (!ym || !allowed.includes(key)) {
+    // A stale dropdown (e.g. the page was left open past the end of a month).
+    // Refresh so the list shows the months that can be opened now.
+    refresh();
+    return { error: MONTH_NOT_OPENABLE_MESSAGE };
+  }
 
   try {
     await db.planningMonth.create({
@@ -202,12 +213,15 @@ export async function setUnavailable(
   if (unique.some((d) => d < todayInSingapore())) {
     return { error: PAST_DATE_MESSAGE };
   }
-  const done = await db.monthResponse.findUnique({
-    where: { monthId_userId: { monthId: month.id, userId } },
-  });
-  if (done) return { error: DONE_LOCKED_MESSAGE };
+  // The done-lock check runs in the same transaction as the write, so a
+  // concurrent setDone(true) can't commit between them. SQLite runs
+  // transactions one writer at a time, so the check sees the latest state.
+  const locked = await db.$transaction(async (tx) => {
+    const done = await tx.monthResponse.findUnique({
+      where: { monthId_userId: { monthId: month.id, userId } },
+    });
+    if (done) return true;
 
-  await db.$transaction(async (tx) => {
     // Clear first, then re-add: idempotent, and avoids duplicates on SQLite
     // (which doesn't support createMany's skipDuplicates).
     await tx.unavailableDate.deleteMany({ where: { groupId, userId, date: { in: unique } } });
@@ -216,7 +230,9 @@ export async function setUnavailable(
         data: unique.map((date) => ({ groupId, userId, date })),
       });
     }
+    return false;
   });
+  if (locked) return { error: DONE_LOCKED_MESSAGE };
 
   refresh();
   return {};

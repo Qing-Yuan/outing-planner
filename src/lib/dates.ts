@@ -77,6 +77,16 @@ export function formatDate(date: string): string {
   }).format(utcDate(date));
 }
 
+/** e.g. "Saturday, 18 January": used for screen reader labels. */
+export function formatLongDate(date: string): string {
+  return new Intl.DateTimeFormat("en-SG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(utcDate(date));
+}
+
 /** e.g. "January 2027" */
 export function formatMonth({ year, month }: YearMonth): string {
   return new Intl.DateTimeFormat("en-SG", {

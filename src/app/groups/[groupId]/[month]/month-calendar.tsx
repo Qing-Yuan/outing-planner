@@ -4,7 +4,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { setDone, setUnavailable } from "@/app/actions";
 import { useToast } from "@/components/toast";
 import { primaryButton, secondaryButton } from "@/components/ui";
-import { rangeBetween, weekdayIndex } from "@/lib/dates";
+import { formatLongDate, rangeBetween, weekdayIndex } from "@/lib/dates";
 import { DONE_LOCKED_MESSAGE, GENERIC_ERROR_MESSAGE } from "@/lib/messages";
 import { datesInMonth } from "@/lib/ranking";
 
@@ -112,12 +112,16 @@ export function MonthCalendar(props: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      {locked && (
-        <p className="rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
-          🔒 You&apos;re done for this month, so your dates are locked. Tap{" "}
-          <strong>&quot;Done ✓&quot;</strong> below to undo and make changes.
-        </p>
-      )}
+      {/* Live region, so screen readers hear when the dates lock or unlock. */}
+      {/* `contents` so the empty region doesn't add a gap when unlocked. */}
+      <div aria-live="polite" className="contents">
+        {locked && (
+          <p className="rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
+            🔒 You&apos;re done for this month, so your dates are locked. Tap{" "}
+            <strong>&quot;Done ✓&quot;</strong> below to undo and make changes.
+          </p>
+        )}
+      </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs text-zinc-500">
         {WEEKDAYS.map((d) => (
           <div key={d}>{d}</div>
@@ -172,7 +176,7 @@ export function MonthCalendar(props: Props) {
               }}
               aria-pressed={myDates.has(date)}
               aria-disabled={locked || undefined}
-              aria-label={`${date}${holiday ? `, ${holiday}` : ""}${
+              aria-label={`${formatLongDate(date)}${holiday ? `, ${holiday}` : ""}${
                 myDates.has(date) ? ", you can't make it" : ""
               }${others ? `, ${others} others can't make it` : ""}`}
               title={holiday}

@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { openMonth } from "@/app/actions";
 import { requireUserId } from "@/auth";
-import { card, input, muted, primaryButton } from "@/components/ui";
+import { card, muted } from "@/components/ui";
 import { formatMonth, todayInSingapore, toMonthKey, upcomingMonths } from "@/lib/dates";
 import { getGroupDetail } from "@/lib/groups";
 import { MAX_MEMBERS, OPENABLE_MONTHS } from "@/lib/limits";
-import { CopyInviteButton, LeaveGroupButton } from "./group-controls";
+import { CopyInviteButton, LeaveGroupButton, OpenMonthForm } from "./group-controls";
 
 export default function GroupPage({ params }: PageProps<"/groups/[groupId]">) {
   return (
@@ -63,21 +62,10 @@ async function GroupContent({ params }: { params: Promise<{ groupId: string }> }
         )}
 
         {openable.length > 0 && (
-          <form action={openMonth.bind(null, group.id)} className="flex gap-2">
-            <label htmlFor="month" className="sr-only">
-              Month to open
-            </label>
-            <select id="month" name="month" className={input}>
-              {openable.map((ym) => (
-                <option key={toMonthKey(ym)} value={toMonthKey(ym)}>
-                  {formatMonth(ym)}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className={`${primaryButton} shrink-0`}>
-              Open month
-            </button>
-          </form>
+          <OpenMonthForm
+            groupId={group.id}
+            months={openable.map((ym) => ({ key: toMonthKey(ym), label: formatMonth(ym) }))}
+          />
         )}
       </section>
 

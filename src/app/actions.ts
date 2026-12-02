@@ -13,7 +13,11 @@ import {
   upcomingMonths,
 } from "@/lib/dates";
 import { requireMembership } from "@/lib/groups";
-import { DONE_LOCKED_MESSAGE, PAST_DATE_MESSAGE } from "@/lib/messages";
+import {
+  DONE_LOCKED_MESSAGE,
+  MONTH_NOT_OPENABLE_MESSAGE,
+  PAST_DATE_MESSAGE,
+} from "@/lib/messages";
 import { MAX_GROUP_NAME_LENGTH, MAX_MEMBERS, OPENABLE_MONTHS } from "@/lib/limits";
 import { generateInviteCode, normalizeInviteCode } from "@/lib/invite-code";
 
@@ -103,14 +107,19 @@ export async function leaveGroup(groupId: string): Promise<void> {
 
 // ---------- Months ----------
 
-export async function openMonth(groupId: string, formData: FormData): Promise<void> {
+export async function openMonth(groupId: string, formData: FormData): Promise<ActionResult> {
   const userId = await requireUserId();
   await requireMembership(groupId, userId);
 
   const key = String(formData.get("month") ?? "");
   const allowed = upcomingMonths(todayInSingapore(), OPENABLE_MONTHS).map(toMonthKey);
   const ym = parseMonthKey(key);
-  if (!ym || !allowed.includes(key)) throw new Error("That month can't be opened.");
+  if (!ym || !allowed.includes(key)) {
+    // A stale dropdown (e.g. the page was left open past the end of a month).
+    // Refresh so the list shows the months that can be opened now.
+    refresh();
+    return { error: MONTH_NOT_OPENABLE_MESSAGE };
+  }
 
   try {
     await db.planningMonth.create({

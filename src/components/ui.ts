@@ -7,7 +7,7 @@ export const secondaryButton =
   "h-11 rounded-full border border-zinc-300 px-5 dark:border-zinc-700 disabled:opacity-50";
 
 export const dangerButton =
-  "h-11 rounded-full border border-red-300 px-5 text-red-700 dark:border-red-900 dark:text-red-400";
+  "h-11 rounded-full border border-red-300 px-5 text-red-700 dark:border-red-900 dark:text-red-400 disabled:opacity-50";
 
 export const input =
   "h-11 w-full rounded-xl border border-zinc-300 bg-transparent px-3 dark:border-zinc-700";

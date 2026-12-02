@@ -34,7 +34,7 @@ export async function getGroupDetail(groupId: string, userId: string) {
       name: true,
       inviteCode: true,
       members: {
-        select: { user: { select: { id: true, name: true, email: true } } },
+        select: { user: { select: { id: true, name: true } } },
         orderBy: { joinedAt: "asc" },
       },
       months: {
@@ -80,7 +80,7 @@ export async function getMonthView(groupId: string, ym: YearMonth, userId: strin
       select: {
         name: true,
         members: {
-          select: { user: { select: { id: true, name: true, email: true } } },
+          select: { user: { select: { id: true, name: true } } },
           orderBy: { joinedAt: "asc" },
         },
       },
@@ -123,8 +123,9 @@ export async function getMonthView(groupId: string, ym: YearMonth, userId: strin
   };
 }
 
-function displayName(user: { name: string | null; email: string | null }) {
-  return user.name ?? user.email ?? "Unnamed";
+// Never falls back to the email address: other members shouldn't see it.
+function displayName(user: { name: string | null }) {
+  return user.name?.trim() || "Unnamed member";
 }
 
 function countBy(values: string[]): Record<string, number> {

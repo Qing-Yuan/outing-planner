@@ -10,6 +10,10 @@ describe("generateInviteCode", () => {
       expect(code).toMatch(/^[A-HJKMNP-Z2-9]+$/);
     }
   });
+
+  it("makes codes long enough to resist guessing", () => {
+    expect(generateInviteCode().length).toBeGreaterThanOrEqual(10);
+  });
 });
 
 describe("normalizeInviteCode", () => {

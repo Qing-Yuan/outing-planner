@@ -29,6 +29,7 @@ A small app that helps a friend group (up to 10 people) find dates to meet. Memb
 ## Behaviour
 
 - **Groups:** any signed-in user can create a group. Others join with the invite code. The group is full at 10 members. All members are equal: no owner or admin role. Members can leave a group themselves. A group with no members is deleted.
+- **Invite codes:** new codes are 10 characters (older 6-character codes still work). Wrong codes are rate-limited: 10 per user per 15 minutes, with one generic "didn't work" message. Members see each other's names, never email addresses.
 - **Months:** any member can open a month for their group.
 - **Marking dates:** members mark the dates they can't make. Unmarked dates count as free. Members tap "done" when finished. While marked done their dates are locked; to change them they first undo "done". Attempted edits while locked show a notification explaining this.
 - **Response status:** each month shows who is done and who is still outstanding (e.g. "7/10 done: waiting on …").

@@ -92,8 +92,10 @@ export async function leaveGroup(groupId: string): Promise<void> {
     await tx.monthResponse.deleteMany({ where: { userId, month: { groupId } } });
     await tx.membership.delete({ where: { userId_groupId: { userId, groupId } } });
 
-    const remaining = await tx.membership.count({ where: { groupId } });
-    if (remaining === 0) await tx.group.delete({ where: { id: groupId } });
+    // Delete the group if it's now empty. The emptiness check is part of the
+    // delete itself, and SQLite runs one writing transaction at a time, so
+    // two last members leaving at once can't leave an empty group behind.
+    await tx.group.deleteMany({ where: { id: groupId, members: { none: {} } } });
   });
 
   redirect("/");
@@ -162,12 +164,15 @@ export async function setUnavailable(
   if (unique.some((d) => d < todayInSingapore())) {
     return { error: PAST_DATE_MESSAGE };
   }
-  const done = await db.monthResponse.findUnique({
-    where: { monthId_userId: { monthId: month.id, userId } },
-  });
-  if (done) return { error: DONE_LOCKED_MESSAGE };
+  // The done-lock check runs in the same transaction as the write, so a
+  // concurrent setDone(true) can't commit between them. SQLite runs
+  // transactions one writer at a time, so the check sees the latest state.
+  const locked = await db.$transaction(async (tx) => {
+    const done = await tx.monthResponse.findUnique({
+      where: { monthId_userId: { monthId: month.id, userId } },
+    });
+    if (done) return true;
 
-  await db.$transaction(async (tx) => {
     // Clear first, then re-add: idempotent, and avoids duplicates on SQLite
     // (which doesn't support createMany's skipDuplicates).
     await tx.unavailableDate.deleteMany({ where: { groupId, userId, date: { in: unique } } });
@@ -176,7 +181,9 @@ export async function setUnavailable(
         data: unique.map((date) => ({ groupId, userId, date })),
       });
     }
+    return false;
   });
+  if (locked) return { error: DONE_LOCKED_MESSAGE };
 
   refresh();
   return {};

@@ -52,7 +52,7 @@ export function JoinGroupForm() {
           autoCapitalize="characters"
           maxLength={INVITE_CODE_LENGTH + 2}
           placeholder="e.g. K7MX2Q"
-          className={`${input} font-mono uppercase`}
+          className={`${input} font-mono uppercase placeholder:font-sans placeholder:normal-case`}
         />
         <button type="submit" disabled={pending} className={secondaryButton}>
           Join

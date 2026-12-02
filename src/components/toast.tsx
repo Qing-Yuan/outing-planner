@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Tofu } from "@/components/tofu";
 
 // Small app-wide notification system. Wrap the app in <ToastProvider> and call
 // `useToast().show(message)` from any client component.
@@ -77,7 +78,10 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
           : "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
       ].join(" ")}
     >
-      <p className="flex-1">{toast.message}</p>
+      <span className="shrink-0 rounded-full bg-white p-0.5">
+        <Tofu size={32} />
+      </span>
+      <p className="flex-1 self-center">{toast.message}</p>
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}

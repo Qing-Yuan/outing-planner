@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Tofu the cat">
+  <!-- Tofu: Outing Planner's mascot, a small white cat holding a calendar page. -->
+  <defs>
+    <style>
+      .line { stroke: #3f3f46; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- tail -->
+  <path class="line" d="M118 128 C 146 124, 148 96, 134 88" fill="none"/>
+
+  <!-- body -->
+  <ellipse class="line" cx="80" cy="122" rx="40" ry="30" fill="#ffffff"/>
+
+  <!-- ears -->
+  <path class="line" d="M38 62 L 34 18 L 66 40 Z" fill="#ffffff"/>
+  <path d="M42 52 L 40 28 L 58 41 Z" fill="#fbcfe8"/>
+  <path class="line" d="M122 62 L 126 18 L 94 40 Z" fill="#ffffff"/>
+  <path d="M118 52 L 120 28 L 102 41 Z" fill="#fbcfe8"/>
+
+  <!-- head -->
+  <ellipse class="line" cx="80" cy="66" rx="48" ry="40" fill="#ffffff"/>
+
+  <!-- eyes -->
+  <ellipse cx="62" cy="64" rx="5.5" ry="7" fill="#27272a"/>
+  <ellipse cx="98" cy="64" rx="5.5" ry="7" fill="#27272a"/>
+  <circle cx="64" cy="61" r="2" fill="#ffffff"/>
+  <circle cx="100" cy="61" r="2" fill="#ffffff"/>
+
+  <!-- cheeks -->
+  <ellipse cx="50" cy="80" rx="7" ry="4" fill="#fda4af" opacity="0.7"/>
+  <ellipse cx="110" cy="80" rx="7" ry="4" fill="#fda4af" opacity="0.7"/>
+
+  <!-- nose and mouth -->
+  <path d="M76 75 L 84 75 L 80 80 Z" fill="#f472b6"/>
+  <path class="line" d="M80 80 C 80 86, 72 88, 70 84 M80 80 C 80 86, 88 88, 90 84" fill="none" stroke-width="2.5"/>
+
+  <!-- whiskers -->
+  <path class="line" d="M40 74 L 20 70 M40 80 L 20 82 M120 74 L 140 70 M120 80 L 140 82" stroke-width="2"/>
+
+  <!-- calendar page held in the paws -->
+  <g transform="rotate(-8 80 124)">
+    <rect class="line" x="56" y="102" width="48" height="44" rx="5" fill="#ffffff"/>
+    <path class="line" d="M56 107 a5 5 0 0 1 5 -5 h38 a5 5 0 0 1 5 5 v9 h-48 z" fill="#ef4444"/>
+    <path d="M65 99 v8 M95 99 v8" class="line"/>
+    <!-- busy-day X -->
+    <path d="M70 124 l10 10 m0 -10 l-10 10" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+    <!-- free-day tick -->
+    <path d="M85 130 l4 4 l8 -9" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- paws over the calendar -->
+  <ellipse class="line" cx="56" cy="124" rx="9" ry="7" fill="#ffffff"/>
+  <ellipse class="line" cx="104" cy="120" rx="9" ry="7" fill="#ffffff"/>
+</svg>

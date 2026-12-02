@@ -20,6 +20,8 @@ Outing Planner: a group availability app for friend groups of up to 10. Members 
 - `npm run typecheck`: runs `next typegen` first, because `LayoutProps`/`PageProps` are generated types.
 - `npm run lint`, `npm run build`
 - `npm run db:migrate`: after editing `prisma/schema.prisma`. The database is `prisma/dev.db` (gitignored).
+- `npm run seed:demo`: (re)creates the "Weekend Kakis" demo group (invite code `PURR27`, February 2027) used for screenshots and the demo video. Sign in as Alice to present it.
+- Don't run `npm run build` while `npm run dev` is running: both write `.next`, which leaves the dev server broken. Stop dev, build, then clear `.next` before restarting dev.
 
 ## Architecture
 
@@ -38,5 +40,6 @@ Outing Planner: a group availability app for friend groups of up to 10. Members 
   - Touch: tap-per-day only, so dragging on a phone still scrolls the page. Keyboard (Enter/Space) toggles via `click`.
   - **Done locks editing.** `setUnavailable` refuses changes while a `MonthResponse` exists for the user; the UI also blocks them and shows a toast. Days stay clickable (not `disabled`) so the user is told why nothing happens.
 - **User-facing errors**: actions return `ActionResult` (`{ error?: string }`) for mistakes a user can make (done-locked, past date), and the UI shows them with `useToast()` from `src/components/toast.tsx` (provider in the root layout). Malformed requests that the UI never sends still throw. Shared message text lives in `src/lib/messages.ts`, because a `"use server"` file may only export async functions.
+- **Mascot**: Tofu the cat, `public/tofu.svg` (original artwork), rendered via `src/components/tofu.tsx`. Shown on the home page header and in toasts. Don't swap in third-party characters.
 - **Dev cache gotcha**: if a page sits on "Loading…" with no server or console errors after heavy edits, Turbopack's dev cache is stale. Stop the dev server, delete `.next`, and restart.
 - npm blocks dependency install scripts unless they are approved. Prisma's scripts are approved in `package.json` under `allowScripts`; new packages that need install scripts must be approved with `npm install-scripts approve <pkg>`.

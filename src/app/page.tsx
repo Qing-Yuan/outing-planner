@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CreateGroupForm, JoinGroupForm } from "@/app/group-forms";
+import { Tofu } from "@/components/tofu";
 import { card, muted, secondaryButton } from "@/components/ui";
 import { getMyGroups } from "@/lib/groups";
 import { MAX_MEMBERS } from "@/lib/limits";
@@ -11,12 +12,15 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 py-10">
       {/* Static, so it prerenders into the shell */}
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Outing Planner</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Mark the days you can&apos;t make it. See the dates that work for
-          everyone.
-        </p>
+      <header className="flex items-center gap-4">
+        <Tofu size={88} className="shrink-0" />
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight">Outing Planner</h1>
+          <p className="text-zinc-600 dark:text-zinc-400">
+            Mark the days you can&apos;t make it. See the dates that work for
+            everyone.
+          </p>
+        </div>
       </header>
 
       {/* Reads the session cookie, so it streams in behind a boundary */}

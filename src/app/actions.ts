@@ -2,6 +2,7 @@
 
 import { Prisma } from "@prisma/client";
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUserId } from "@/auth";
 import { db } from "@/lib/db";
@@ -14,8 +15,22 @@ import {
 } from "@/lib/dates";
 import { requireMembership } from "@/lib/groups";
 import { DONE_LOCKED_MESSAGE, PAST_DATE_MESSAGE } from "@/lib/messages";
-import { MAX_GROUP_NAME_LENGTH, MAX_MEMBERS, OPENABLE_MONTHS } from "@/lib/limits";
+import {
+  FAILED_JOIN_WINDOW_MINUTES,
+  INVITE_CODE_LENGTH,
+  MAX_GROUP_NAME_LENGTH,
+  MAX_MEMBERS,
+  OPENABLE_MONTHS,
+} from "@/lib/limits";
 import { generateInviteCode, normalizeInviteCode } from "@/lib/invite-code";
+import {
+  clientIpFromForwardedFor,
+  failedJoinWindowStart,
+  isJoinRateLimited,
+} from "@/lib/join-rate-limit";
+
+const WRONG_INVITE_CODE_MESSAGE = "That invite code didn't work. Check it and try again.";
+const TOO_MANY_JOIN_ATTEMPTS_MESSAGE = `Too many wrong invite codes. Please wait ${FAILED_JOIN_WINDOW_MINUTES} minutes and try again.`;
 
 // Every action re-reads the session and re-checks membership on the server.
 // Never trust ids or dates sent from the browser.
@@ -62,8 +77,33 @@ export async function joinGroup(_prev: FormState, formData: FormData): Promise<F
   const code = normalizeInviteCode(String(formData.get("code") ?? ""));
   if (!code) return { error: "Enter an invite code." };
 
-  const group = await db.group.findUnique({ where: { inviteCode: code } });
-  if (!group) return { error: "No group has that invite code." };
+  // Invite codes are the only thing protecting a group, so guessing is rate
+  // limited per user and per IP. Record the attempt *before* counting, so a
+  // burst of parallel requests can't all pass the check; it's deleted again
+  // if the code turns out to be right.
+  const ip = clientIpFromForwardedFor((await headers()).get("x-forwarded-for"));
+  const since = failedJoinWindowStart(new Date());
+  const attempt = await db.failedJoinAttempt.create({ data: { userId, ip } });
+  const [byUser, byIp] = await Promise.all([
+    db.failedJoinAttempt.count({ where: { userId, createdAt: { gte: since } } }),
+    ip ? db.failedJoinAttempt.count({ where: { ip, createdAt: { gte: since } } }) : 0,
+    db.failedJoinAttempt.deleteMany({ where: { createdAt: { lt: since } } }),
+  ]);
+  if (isJoinRateLimited({ byUser, byIp })) {
+    // Refused tries don't count as guesses, so the limit lifts once the
+    // earlier wrong codes are older than the window.
+    await db.failedJoinAttempt.delete({ where: { id: attempt.id } });
+    return { error: TOO_MANY_JOIN_ATTEMPTS_MESSAGE };
+  }
+
+  // Codes are at most INVITE_CODE_LENGTH long (older groups have shorter ones).
+  const group =
+    code.length <= INVITE_CODE_LENGTH
+      ? await db.group.findUnique({ where: { inviteCode: code } })
+      : null;
+  // Same message whatever the reason, so it doesn't hint at valid codes.
+  if (!group) return { error: WRONG_INVITE_CODE_MESSAGE };
+  await db.failedJoinAttempt.delete({ where: { id: attempt.id } });
 
   const result = await db.$transaction(async (tx) => {
     const existing = await tx.membership.findUnique({

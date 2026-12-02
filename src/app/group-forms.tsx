@@ -50,8 +50,9 @@ export function JoinGroupForm() {
           required
           autoComplete="off"
           autoCapitalize="characters"
-          maxLength={INVITE_CODE_LENGTH + 2}
-          placeholder="e.g. K7MX2Q"
+          // Room for spaces or dashes when a code is typed in groups.
+          maxLength={INVITE_CODE_LENGTH + 4}
+          placeholder="e.g. K7MX2QH4PR"
           className={`${input} font-mono uppercase placeholder:font-sans placeholder:normal-case`}
         />
         <button type="submit" disabled={pending} className={secondaryButton}>

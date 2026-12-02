@@ -136,3 +136,18 @@ model UnavailableDate {
   @@unique([groupId, userId, date])
   @@index([groupId, date])
 }
+
+// One join attempt with a wrong invite code. Used to throttle code guessing
+// per user and per IP. Rows older than the rate limit window are pruned as new
+// attempts come in. Not linked to User: it's a short-lived log, and a stale
+// row is harmless.
+model FailedJoinAttempt {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([ip, createdAt])
+  @@index([createdAt])
+}

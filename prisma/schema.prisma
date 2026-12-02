@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Auth.js models (shape required by @auth/prisma-adapter) ----------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+
+  memberships      Membership[]
+  unavailableDates UnavailableDate[]
+  monthResponses   MonthResponse[]
+  openedMonths     PlanningMonth[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ---------- App models ----------
+
+// A friend group. At most 10 members (enforced in app code when joining).
+model Group {
+  id         String   @id @default(cuid())
+  name       String
+  inviteCode String   @unique
+  createdAt  DateTime @default(now())
+
+  members          Membership[]
+  months           PlanningMonth[]
+  unavailableDates UnavailableDate[]
+}
+
+model Membership {
+  userId   String
+  groupId  String
+  joinedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([userId, groupId])
+  @@index([groupId])
+}
+
+// A month opened for planning in a group, e.g. January 2027.
+model PlanningMonth {
+  id         String   @id @default(cuid())
+  groupId    String
+  year       Int
+  month      Int // 1-12
+  openedById String?
+  createdAt  DateTime @default(now())
+
+  group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  openedBy  User?           @relation(fields: [openedById], references: [id], onDelete: SetNull)
+  responses MonthResponse[]
+
+  @@unique([groupId, year, month])
+}
+
+// "I'm done marking dates for this month." Only members with a response
+// count towards recommendations.
+model MonthResponse {
+  monthId String
+  userId  String
+  doneAt  DateTime @default(now())
+
+  month PlanningMonth @relation(fields: [monthId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([monthId, userId])
+}
+
+// The app's main record: one person can't make one date in one group.
+// `date` is a calendar date string "YYYY-MM-DD" (no time zone).
+model UnavailableDate {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  date      String
+  createdAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId, date])
+  @@index([groupId, date])
+}
